@@ -1,0 +1,485 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Enums (aligned with packages/domain-types & PDF Sections 2, 4, 5, 12)
+// ============================================================================
+
+enum Role {
+  VISITOR
+  MEMBER
+  MODERATOR
+  SUPPORT
+  ADMIN
+}
+
+enum MemberStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
+
+enum ListingCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+  FOR_PARTS
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  RESERVED
+  EXCHANGED
+  ARCHIVED
+  HIDDEN
+  EXPIRED
+  REMOVED
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  SUPERSEDED
+  CANCELLED
+}
+
+enum CashPayer {
+  NONE
+  PROPOSER
+  RECIPIENT
+}
+
+enum ExchangeStatus {
+  ACTIVE
+  CANCELLED
+  COMPLETED
+}
+
+enum NotificationType {
+  PROPOSAL_RECEIVED
+  PROPOSAL_COUNTERED
+  PROPOSAL_ACCEPTED
+  PROPOSAL_DECLINED
+  PROPOSAL_WITHDRAWN
+  EXCHANGE_CANCELLED
+  EXCHANGE_MESSAGE_RECEIVED
+  EXCHANGE_COMPLETION_CONFIRMED
+  EXCHANGE_COMPLETED
+  LISTING_HIDDEN
+  LISTING_RESTORED
+  LISTING_EXPIRED
+  ACCOUNT_WARNING
+  MODERATION_UPDATE
+}
+
+enum ReportTargetType {
+  LISTING
+  MEMBER
+  MESSAGE
+  PROPOSAL
+  EXCHANGE
+}
+
+enum ReportReason {
+  PROHIBITED_ITEM
+  SUSPECTED_SCAM
+  MISREPRESENTATION
+  SPAM_DUPLICATE
+  HARASSMENT
+  UNSAFE_CONDUCT
+  OTHER
+}
+
+enum ReportPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+  ESCALATED
+}
+
+enum ModerationActionType {
+  DISMISS
+  REQUEST_EDIT
+  HIDE_LISTING
+  RESTORE_LISTING
+  REMOVE_LISTING
+  WARN_MEMBER
+  SUSPEND_MEMBER
+  REACTIVATE_MEMBER
+  ESCALATE
+  DELETE_MESSAGE
+  APPEAL_SUBMITTED
+  APPEAL_RESOLVED
+}
+
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+// ============================================================================
+// Section 12 Entities
+// ============================================================================
+
+model Member {
+  id                      String       @id @default(uuid()) @db.Uuid
+  email                   String       @unique
+  passwordHash            String
+  displayName             String
+  avatarKey               String?
+  city                    String?
+  area                    String?
+  bio                     String?
+  preferredContact        String?
+  role                    Role         @default(MEMBER)
+  status                  MemberStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt         DateTime?
+  notificationPreferences Json         @default("{\"emailProposals\":true,\"emailExchanges\":true,\"emailMessages\":false}")
+  deactivationRequestedAt DateTime?
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+
+  sessions                Session[]
+  authTokens              AuthToken[]
+  listings                Listing[]
+  savedListings           SavedListing[]
+  sentProposals           Proposal[]             @relation("ProposalProposer")
+  receivedProposals       Proposal[]             @relation("ProposalRecipient")
+  exchangesAsParticipant1 Exchange[]             @relation("ExchangeParticipantOne")
+  exchangesAsParticipant2 Exchange[]             @relation("ExchangeParticipantTwo")
+  cancelledExchanges      Exchange[]             @relation("ExchangeCancelledBy")
+  exchangeConfirmations   ExchangeConfirmation[]
+  exchangeMessages        ExchangeMessage[]
+  notifications           Notification[]
+  submittedReports        Report[]               @relation("ReportReporter")
+  assignedReports         Report[]               @relation("ReportAssignee")
+  moderationActions       ModerationAction[]
+  auditLogs               AuditLog[]
+
+  @@index([status, role])
+  @@index([city])
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  memberId         String    @db.Uuid
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipMetadata       String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([memberId, revokedAt])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  memberId  String        @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique
+  metadata  Json?
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([memberId, type, usedAt])
+  @@index([expiresAt])
+}
+
+model Category {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String
+  slug         String     @unique
+  description  String?
+  parentId     String?    @db.Uuid
+  isActive     Boolean    @default(true)
+  isProhibited Boolean    @default(false)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryHierarchy")
+  listings Listing[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Listing {
+  id                  String           @id @default(uuid()) @db.Uuid
+  ownerId             String           @db.Uuid
+  categoryId          String           @db.Uuid
+  title               String
+  description         String
+  condition           ListingCondition
+  city                String
+  area                String
+  lookingFor          String
+  brand               String?
+  model               String?
+  approximateAge      String?
+  accessories         String?
+  defects             String?
+  estimatedValueMinor Int?             // Optional owner's estimate in ETB minor units (santim)
+  exchangePreferences String?
+  status              ListingStatus    @default(DRAFT)
+  viewCount           Int              @default(0)
+  publishedAt         DateTime?
+  expiresAt           DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  owner                Member         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category             Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images               ListingImage[]
+  savedBy              SavedListing[]
+  offeredInProposals   Proposal[]     @relation("ProposalOfferedListing")
+  requestedInProposals Proposal[]     @relation("ProposalRequestedListing")
+  offeredInExchanges   Exchange[]     @relation("ExchangeOfferedListing")
+  requestedInExchanges Exchange[]     @relation("ExchangeRequestedListing")
+
+  @@index([status, categoryId, city, createdAt])
+  @@index([ownerId, status])
+  @@index([status, expiresAt])
+}
+
+model ListingImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @db.Uuid
+  objectKey String
+  altText   String?
+  position  Int      @default(0)
+  isCover   Boolean  @default(false)
+  mimeType  String?
+  sizeBytes Int?
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, position])
+}
+
+model SavedListing {
+  memberId  String   @db.Uuid
+  listingId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@id([memberId, listingId])
+  @@index([memberId, createdAt])
+}
+
+model Proposal {
+  id                 String         @id @default(uuid()) @db.Uuid
+  proposerId         String         @db.Uuid
+  recipientId        String         @db.Uuid
+  offeredListingId   String         @db.Uuid
+  requestedListingId String         @db.Uuid
+  cashAmountMinor    Int            @default(0) // Non-negative integer in ETB minor units (santim)
+  cashPayer          CashPayer      @default(NONE)
+  currency           String         @default("ETB")
+  message            String?
+  status             ProposalStatus @default(PENDING)
+  parentProposalId   String?        @db.Uuid
+  createdAt          DateTime       @default(now())
+  respondedAt        DateTime?
+
+  proposer         Member    @relation("ProposalProposer", fields: [proposerId], references: [id], onDelete: Restrict)
+  recipient        Member    @relation("ProposalRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  offeredListing   Listing   @relation("ProposalOfferedListing", fields: [offeredListingId], references: [id], onDelete: Restrict)
+  requestedListing Listing   @relation("ProposalRequestedListing", fields: [requestedListingId], references: [id], onDelete: Restrict)
+  parentProposal   Proposal? @relation("ProposalHistory", fields: [parentProposalId], references: [id], onDelete: SetNull)
+  childProposals   Proposal[] @relation("ProposalHistory")
+  exchange         Exchange?
+
+  @@index([recipientId, status, createdAt])
+  @@index([proposerId, status, createdAt])
+  @@index([offeredListingId, requestedListingId, status])
+}
+
+model Exchange {
+  id                 String         @id @default(uuid()) @db.Uuid
+  acceptedProposalId String         @unique @db.Uuid
+  participantOneId   String         @db.Uuid
+  participantTwoId   String         @db.Uuid
+  offeredListingId   String         @db.Uuid
+  requestedListingId String         @db.Uuid
+  termsSnapshot      Json           // Immutable JSON snapshot of negotiated terms at acceptance
+  status             ExchangeStatus @default(ACTIVE)
+  cancellationReason String?
+  cancelledById      String?        @db.Uuid
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  acceptedProposal Proposal               @relation(fields: [acceptedProposalId], references: [id], onDelete: Restrict)
+  participantOne   Member                 @relation("ExchangeParticipantOne", fields: [participantOneId], references: [id], onDelete: Restrict)
+  participantTwo   Member                 @relation("ExchangeParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Restrict)
+  offeredListing   Listing                @relation("ExchangeOfferedListing", fields: [offeredListingId], references: [id], onDelete: Restrict)
+  requestedListing Listing                @relation("ExchangeRequestedListing", fields: [requestedListingId], references: [id], onDelete: Restrict)
+  cancelledBy      Member?                @relation("ExchangeCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  confirmations    ExchangeConfirmation[]
+  messages         ExchangeMessage[]
+
+  @@index([participantOneId, status])
+  @@index([participantTwoId, status])
+  @@index([status, createdAt])
+}
+
+model ExchangeConfirmation {
+  id          String   @id @default(uuid()) @db.Uuid
+  exchangeId  String   @db.Uuid
+  memberId    String   @db.Uuid
+  confirmedAt DateTime @default(now())
+
+  exchange Exchange @relation(fields: [exchangeId], references: [id], onDelete: Restrict)
+  member   Member   @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@unique([exchangeId, memberId])
+}
+
+model ExchangeMessage {
+  id          String    @id @default(uuid()) @db.Uuid
+  exchangeId  String    @db.Uuid
+  senderId    String    @db.Uuid
+  body        String
+  createdAt   DateTime  @default(now())
+  moderatedAt DateTime?
+  deletedAt   DateTime?
+
+  exchange Exchange @relation(fields: [exchangeId], references: [id], onDelete: Restrict)
+  sender   Member   @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([exchangeId, createdAt])
+}
+
+model Notification {
+  id           String           @id @default(uuid()) @db.Uuid
+  recipientId  String           @db.Uuid
+  type         NotificationType
+  title        String
+  body         String
+  resourceType String?
+  resourceId   String?
+  idempotencyKey String?        @unique
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+
+  recipient Member @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId, readAt, createdAt])
+}
+
+model Report {
+  id           String           @id @default(uuid()) @db.Uuid
+  reporterId   String           @db.Uuid
+  targetType   ReportTargetType
+  targetId     String           @db.Uuid
+  reason       ReportReason
+  details      String
+  priority     ReportPriority   @default(MEDIUM)
+  status       ReportStatus     @default(OPEN)
+  assignedToId String?          @db.Uuid
+  resolution   String?
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+
+  reporter   Member  @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  assignedTo Member? @relation("ReportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority, createdAt])
+  @@index([targetType, targetId])
+}
+
+model ModerationAction {
+  id          String               @id @default(uuid()) @db.Uuid
+  moderatorId String               @db.Uuid
+  targetType  ReportTargetType
+  targetId    String               @db.Uuid
+  action      ModerationActionType
+  reason      String
+  metadata    Json?
+  createdAt   DateTime             @default(now())
+
+  moderator Member @relation(fields: [moderatorId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([moderatorId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  targetType String
+  targetId   String
+  requestId  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor Member? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([action, createdAt])
+}
+
+model EmailOutbox {
+  id            String            @id @default(uuid()) @db.Uuid
+  eventType     String
+  recipient     String
+  payload       Json
+  status        EmailOutboxStatus @default(PENDING)
+  attempts      Int               @default(0)
+  lastError     String?
+  nextAttemptAt DateTime          @default(now())
+  sentAt        DateTime?
+  createdAt     DateTime          @default(now())
+
+  @@index([status, nextAttemptAt])
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,31 @@
+{
+  "name": "ethswap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EthSwap — Production-oriented consumer-to-consumer item exchange web platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@ethswap/api",
+    "dev:web": "npm run dev --workspace=@ethswap/web",
+    "db:generate": "npm run generate --workspace=@ethswap/prisma",
+    "db:migrate": "npm run migrate:dev --workspace=@ethswap/prisma",
+    "db:deploy": "npm run migrate:deploy --workspace=@ethswap/prisma",
+    "db:seed": "npm run seed --workspace=@ethswap/prisma",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run build --workspace=@ethswap/domain-types && npm run build --workspace=@ethswap/contracts && npm run typecheck --workspace=@ethswap/api && npm run typecheck --workspace=@ethswap/web",
+    "test": "npm run test --workspace=@ethswap/domain-types --if-present && npm run test --workspace=@ethswap/api && npm run test --workspace=@ethswap/web",
+    "test:e2e": "playwright test",
+    "build": "npm run build --workspace=@ethswap/domain-types && npm run build --workspace=@ethswap/contracts && npm run build --workspace=@ethswap/prisma && npm run build --workspace=@ethswap/api && npm run build --workspace=@ethswap/web"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
