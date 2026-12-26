@@ -16,6 +16,7 @@ import {
   StatusBadge,
   Textarea,
 } from '@/components/ui/primitives';
+import { ListingImageOrArt } from '@/components/listings/studio-artwork';
 
 interface ProposalDetail {
   id: string;
@@ -28,8 +29,22 @@ interface ProposalDetail {
   createdAt: string;
   proposer: { id: string; displayName: string };
   recipient: { id: string; displayName: string };
-  offeredListing: { id: string; title: string; condition: string; city: string };
-  requestedListing: { id: string; title: string; condition: string; city: string };
+  offeredListing: {
+    id: string;
+    title: string;
+    condition: string;
+    city: string;
+    category?: { slug: string };
+    coverImage?: { url: string } | null;
+  };
+  requestedListing: {
+    id: string;
+    title: string;
+    condition: string;
+    city: string;
+    category?: { slug: string };
+    coverImage?: { url: string } | null;
+  };
   exchange?: { id: string; status: string } | null;
   timeline: Array<{
     id: string;
@@ -104,73 +119,91 @@ export default function ProposalDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Exchange Proposal</h1>
-          <div className="mt-1 flex items-center gap-2">
-            <StatusBadge status={proposal.status} />
-            <span className="text-xs text-slate-500">
-              Submitted {new Date(proposal.createdAt).toLocaleString()}
-            </span>
-          </div>
-        </div>
-        {proposal.exchange?.id ? (
-          <Link href={`/exchanges/${proposal.exchange.id}`}>
-            <Button>Open Exchange Workspace</Button>
-          </Link>
-        ) : null}
-      </div>
+    <div className="space-y-5">
+      <Link href="/proposals" className="btn btn-ghost btn-sm">
+        ← Back to Proposals
+      </Link>
 
       {error ? <ErrorState message={error} /> : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <p className="text-xs font-semibold uppercase text-slate-500">
-            Offered by {proposal.proposer.displayName}
-          </p>
-          <Link
-            href={`/listings/${proposal.offeredListing.id}`}
-            className="mt-1 block text-base font-semibold text-emerald-800 hover:underline"
-          >
-            {proposal.offeredListing.title}
-          </Link>
-          <p className="text-xs text-slate-600">{proposal.offeredListing.city}</p>
-        </Card>
-        <Card>
-          <p className="text-xs font-semibold uppercase text-slate-500">
-            Requested from {proposal.recipient.displayName}
-          </p>
-          <Link
-            href={`/listings/${proposal.requestedListing.id}`}
-            className="mt-1 block text-base font-semibold text-emerald-800 hover:underline"
-          >
-            {proposal.requestedListing.title}
-          </Link>
-          <p className="text-xs text-slate-600">{proposal.requestedListing.city}</p>
-        </Card>
-      </div>
+      <Card>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight">
+              Exchange Proposal{' '}
+              <span className="mono text-sm font-medium" style={{ color: 'var(--ink-muted)' }}>
+                (v{proposal.timeline.length})
+              </span>
+            </h1>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+              Submitted {new Date(proposal.createdAt).toLocaleString()}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <StatusBadge status={proposal.status} />
+            {proposal.exchange?.id ? (
+              <Link href={`/exchanges/${proposal.exchange.id}`} className="btn btn-teal btn-sm">
+                Open Exchange Workspace →
+              </Link>
+            ) : null}
+          </div>
+        </div>
 
-      <Card className="space-y-2">
-        <h2 className="text-sm font-semibold text-slate-900">Proposed Terms</h2>
-        <p className="text-sm text-slate-700">
-          <strong>Cash balancing: </strong>
-          {proposal.cashAmountMinor > 0
-            ? `${formatEtbMinor(proposal.cashAmountMinor)} (Paid by ${proposal.cashPayer})`
-            : 'None (Straight item-for-item exchange)'}
-        </p>
-        {proposal.message ? (
-          <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
-            {proposal.message}
-          </p>
-        ) : null}
+        <div className="swap-pair">
+          <Link href={`/listings/${proposal.offeredListing.id}`} className="swap-mini-card">
+            <div className="aspect-[4/3] overflow-hidden">
+              <ListingImageOrArt
+                url={proposal.offeredListing.coverImage?.url}
+                alt={proposal.offeredListing.title}
+                categorySlug={proposal.offeredListing.category?.slug}
+              />
+            </div>
+            <div className="swap-mini-meta">
+              <div className="text-[11px] font-semibold" style={{ color: 'var(--ink-muted)' }}>
+                Offered by {proposal.proposer.displayName}
+              </div>
+              <div className="swap-mini-title">{proposal.offeredListing.title}</div>
+            </div>
+          </Link>
+
+          <div className="swap-node" aria-hidden="true">⇄</div>
+
+          <Link href={`/listings/${proposal.requestedListing.id}`} className="swap-mini-card">
+            <div className="aspect-[4/3] overflow-hidden">
+              <ListingImageOrArt
+                url={proposal.requestedListing.coverImage?.url}
+                alt={proposal.requestedListing.title}
+                categorySlug={proposal.requestedListing.category?.slug}
+              />
+            </div>
+            <div className="swap-mini-meta">
+              <div className="text-[11px] font-semibold" style={{ color: 'var(--ink-muted)' }}>
+                Requested from {proposal.recipient.displayName}
+              </div>
+              <div className="swap-mini-title">{proposal.requestedListing.title}</div>
+            </div>
+          </Link>
+        </div>
+
+        <div className="eth-card-sunken mb-4 p-4">
+          <div className="mono mb-1.5 text-xs font-bold" style={{ color: 'var(--accent)' }}>
+            {proposal.cashAmountMinor > 0
+              ? `${formatEtbMinor(proposal.cashAmountMinor)} (Paid by ${proposal.cashPayer})`
+              : 'Straight Item-for-Item Swap'}
+          </div>
+          {proposal.message ? (
+            <p className="text-sm" style={{ color: 'var(--ink-secondary)' }}>
+              &ldquo;{proposal.message}&rdquo;
+            </p>
+          ) : null}
+        </div>
 
         {proposal.status === 'PENDING' ? (
-          <div className="flex flex-wrap gap-2 pt-3">
+          <div className="flex flex-wrap gap-2.5">
             {isRecipient ? (
               <>
-                <Button onClick={() => void act('accept')} disabled={busy}>
-                  Accept & Reserve Both Listings
+                <Button variant="teal" onClick={() => void act('accept')} disabled={busy}>
+                  Accept &amp; Reserve Both Listings
                 </Button>
                 <Button
                   variant="outline"
@@ -195,11 +228,14 @@ export default function ProposalDetailPage() {
 
       {showCounter ? (
         <Card className="space-y-4">
-          <h2 className="text-base font-semibold text-slate-900">Send Counter-Proposal</h2>
+          <h2 className="text-base font-bold">Send Counter-Proposal</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Cash Difference (ETB)</label>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold" style={{ color: 'var(--ink-secondary)' }}>
+                Cash Difference (ETB)
+              </label>
               <Input
+                className="mono"
                 value={counterCashEtb}
                 onChange={(e) => {
                   setCounterCashEtb(e.target.value);
@@ -209,17 +245,18 @@ export default function ProposalDetailPage() {
                     setCounterPayer('RECIPIENT');
                   }
                 }}
-                className="mt-1"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Cash Payer</label>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold" style={{ color: 'var(--ink-secondary)' }}>
+                Cash Payer
+              </label>
               <select
                 value={counterPayer}
                 onChange={(e) =>
                   setCounterPayer(e.target.value as 'NONE' | 'PROPOSER' | 'RECIPIENT')
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="eth-select"
               >
                 <option value="NONE">No cash difference</option>
                 <option value="PROPOSER">I pay difference</option>
@@ -234,6 +271,7 @@ export default function ProposalDetailPage() {
             placeholder="Explain your counter-offer terms..."
           />
           <Button
+            variant="accent"
             disabled={busy}
             onClick={() => {
               const cashAmountMinor = counterCashEtb.trim()
@@ -246,18 +284,25 @@ export default function ProposalDetailPage() {
               });
             }}
           >
-            Submit Counter-Proposal
+            Submit Counter-Proposal →
           </Button>
         </Card>
       ) : null}
 
       <Card>
-        <h2 className="text-sm font-semibold text-slate-900">Negotiation Timeline</h2>
-        <ol className="mt-3 space-y-2 text-xs text-slate-600">
+        <h2 className="mb-3 text-sm font-bold">Negotiation Timeline</h2>
+        <ol className="space-y-2 text-xs">
           {proposal.timeline.map((step, idx) => (
-            <li key={step.id} className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-0">
+            <li
+              key={step.id}
+              className="flex flex-wrap items-center justify-between gap-2 pb-2"
+              style={{ borderBottom: '1px solid var(--border-subtle)' }}
+            >
               <span>
-                v{idx + 1} · {step.cashAmountMinor > 0 ? `${formatEtbMinor(step.cashAmountMinor)} (${step.cashPayer})` : 'Straight swap'}
+                <span className="mono font-bold">v{idx + 1}</span> ·{' '}
+                {step.cashAmountMinor > 0
+                  ? `${formatEtbMinor(step.cashAmountMinor)} (${step.cashPayer})`
+                  : 'Straight swap'}
                 {step.message ? ` — "${step.message}"` : ''}
               </span>
               <StatusBadge status={step.status} />

@@ -6,8 +6,6 @@ import { formatEtbMinor } from '@ethswap/domain-types';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  Button,
-  Card,
   EmptyState,
   LoadingState,
   PermissionDeniedState,
@@ -48,20 +46,22 @@ export default function ProposalInboxPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-slate-900">Proposal Inbox</h1>
-        <div className="flex gap-2">
-          <Button
-            variant={tab === 'incoming' ? 'primary' : 'outline'}
+        <h1 className="text-2xl font-extrabold tracking-tight">Proposals Inbox</h1>
+        <div className="tabs">
+          <button
+            type="button"
+            className={`tab-btn ${tab === 'incoming' ? 'active' : ''}`}
             onClick={() => setTab('incoming')}
           >
             Incoming
-          </Button>
-          <Button
-            variant={tab === 'outgoing' ? 'primary' : 'outline'}
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${tab === 'outgoing' ? 'active' : ''}`}
             onClick={() => setTab('outgoing')}
           >
             Sent
-          </Button>
+          </button>
         </div>
       </div>
 
@@ -73,43 +73,47 @@ export default function ProposalInboxPage() {
           description={
             tab === 'incoming'
               ? 'When other members propose an exchange for your active listings, they will appear here.'
-              : 'Browse listings to submit your first exchange proposal.'
+              : 'Browse the marketplace to submit your first exchange proposal.'
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {proposals.map((p) => (
-            <Card key={p.id} className="flex flex-wrap items-center justify-between gap-4">
+            <div
+              key={p.id}
+              className="eth-card eth-card-pad flex flex-wrap items-center justify-between gap-4"
+            >
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={p.status} />
-                  <span className="text-xs text-slate-500">
+                  <span className="mono text-xs" style={{ color: 'var(--ink-muted)' }}>
+                    {tab === 'incoming' ? 'INCOMING' : 'SENT'} ·{' '}
                     {new Date(p.createdAt).toLocaleDateString()}
                   </span>
                 </div>
-                <p className="text-sm font-semibold text-slate-900">
+                <div className="text-sm font-bold">
                   {p.offeredListing.title} ⇄ {p.requestedListing.title}
-                </p>
-                <p className="text-xs text-slate-600">
-                  {tab === 'incoming' ? `From ${p.proposer.displayName}` : `To ${p.recipient.displayName}`}
+                </div>
+                <div className="mono text-xs" style={{ color: 'var(--accent)' }}>
                   {p.cashAmountMinor > 0
-                    ? ` · Cash difference: ${formatEtbMinor(p.cashAmountMinor)} (Paid by ${p.cashPayer})`
-                    : ' · Straight item swap'}
-                </p>
+                    ? `${formatEtbMinor(p.cashAmountMinor)} (Paid by ${p.cashPayer})`
+                    : 'Straight Item-for-Item Swap'}{' '}
+                  <span style={{ color: 'var(--ink-muted)' }}>
+                    · {tab === 'incoming' ? `From ${p.proposer.displayName}` : `To ${p.recipient.displayName}`}
+                  </span>
+                </div>
               </div>
               <div className="flex gap-2">
-                <Link href={`/proposals/${p.id}`}>
-                  <Button size="sm" variant="outline">
-                    View Details
-                  </Button>
+                <Link href={`/proposals/${p.id}`} className="btn btn-outline btn-sm">
+                  Inspect →
                 </Link>
                 {p.exchange?.id ? (
-                  <Link href={`/exchanges/${p.exchange.id}`}>
-                    <Button size="sm">Open Exchange</Button>
+                  <Link href={`/exchanges/${p.exchange.id}`} className="btn btn-teal btn-sm">
+                    Open Exchange
                   </Link>
                 ) : null}
               </div>
-            </Card>
+            </div>
           ))}
         </div>
       )}

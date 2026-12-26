@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
-import { Button, Card, ErrorState, Input } from '@/components/ui/primitives';
+import { AuthVisualPanel } from '@/components/auth/auth-visual-panel';
+import { Button, ErrorState, Input } from '@/components/ui/primitives';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -55,132 +56,186 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <Card>
-        <h1 className="text-2xl font-bold text-slate-900">Create your EthSwap account</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Start listing items and proposing structured local exchanges.
-        </p>
+    <div className="auth-shell view-enter">
+      <AuthVisualPanel
+        headingPrefix="List what you own, trade for"
+        headingAccent="what comes next."
+        description="Create your member account to publish listings, save items, and negotiate structured exchanges with optional ETB balancing."
+        footerLabel="ARGON2ID · DIRECT IN-PERSON HANDOVER · ETB"
+      />
 
-        {error ? <div className="mt-4"><ErrorState message={error} /></div> : null}
+      <div className="auth-form-side">
+        <div className="auth-card eth-card eth-card-pad">
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Create your account
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--ink-muted)' }}>
+            Join EthSwap to publish items and propose exchanges.
+          </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="displayName" className="block text-sm font-medium text-slate-700">
-              Full name / Display name *
-            </label>
-            <Input
-              id="displayName"
-              required
-              minLength={2}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="mt-1"
-            />
-          </div>
+          {error ? (
+            <div className="mt-4">
+              <ErrorState message={error} />
+            </div>
+          ) : null}
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-              Email address *
-            </label>
-            <Input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1"
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="city" className="block text-sm font-medium text-slate-700">
-                City
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="displayName"
+                className="block text-xs font-semibold"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                Full name / Display name *
               </label>
               <Input
-                id="city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="mt-1"
+                id="displayName"
+                required
+                minLength={2}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
               />
             </div>
-            <div>
-              <label htmlFor="area" className="block text-sm font-medium text-slate-700">
-                Sub-city / Area
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="email"
+                className="block text-xs font-semibold"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                Email address *
               </label>
               <Input
-                id="area"
-                placeholder="e.g. Bole"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                className="mt-1"
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-          </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-              Password (minimum 8 characters) *
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="city"
+                  className="block text-xs font-semibold"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  City
+                </label>
+                <Input
+                  id="city"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="area"
+                  className="block text-xs font-semibold"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  Sub-city / Area
+                </label>
+                <Input
+                  id="area"
+                  placeholder="e.g. Bole"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="password"
+                className="block text-xs font-semibold"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                Password (minimum 8 characters) *
+              </label>
+              <Input
+                id="password"
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="confirmPassword"
+                className="block text-xs font-semibold"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                Confirm password *
+              </label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+
+            <label
+              className="flex items-start gap-2 text-xs"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I accept the{' '}
+                <Link
+                  href="/terms"
+                  className="font-semibold underline"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link
+                  href="/privacy"
+                  className="font-semibold underline"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Privacy Notice
+                </Link>
+                .
+              </span>
             </label>
-            <Input
-              id="password"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1"
-            />
-          </div>
 
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700">
-              Confirm password *
-            </label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              required
-              minLength={8}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1"
-            />
-          </div>
+            <Button
+              type="submit"
+              variant="accent"
+              size="lg"
+              className="w-full"
+              disabled={submitting}
+            >
+              {submitting ? 'Creating account...' : 'Create Account'}
+            </Button>
+          </form>
 
-          <label className="flex items-start gap-2 text-xs text-slate-600">
-            <input
-              type="checkbox"
-              checked={acceptedTerms}
-              onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300"
-            />
-            <span>
-              I accept the{' '}
-              <Link href="/terms" className="text-emerald-700 underline">
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy" className="text-emerald-700 underline">
-                Privacy Notice
-              </Link>
-              .
-            </span>
-          </label>
-
-          <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? 'Creating account...' : 'Create Account'}
-          </Button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-slate-600">
-          Already have an account?{' '}
-          <Link href="/login" className="font-medium text-emerald-700 hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </Card>
+          <p className="mt-5 text-center text-sm" style={{ color: 'var(--ink-muted)' }}>
+            Already have an account?{' '}
+            <Link
+              href="/login"
+              className="font-semibold hover:underline"
+              style={{ color: 'var(--accent)' }}
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

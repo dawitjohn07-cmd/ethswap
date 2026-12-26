@@ -4,14 +4,6 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  ArrowLeftRight,
-  Bookmark,
-  Flag,
-  MapPin,
-  Package,
-  User,
-} from 'lucide-react';
-import {
   formatEtbMinor,
   LISTING_CONDITION_LABELS,
   ListingCondition,
@@ -26,6 +18,7 @@ import {
   StatusBadge,
 } from '@/components/ui/primitives';
 import { ListingCard, ListingSummary } from '@/components/listings/listing-card';
+import { ListingImageOrArt } from '@/components/listings/studio-artwork';
 
 interface ListingDetail {
   id: string;
@@ -44,6 +37,7 @@ interface ListingDetail {
   estimatedValueMinor: number | null;
   exchangePreferences: string | null;
   status: string;
+  viewCount: number;
   isSaved: boolean;
   category: { id: string; name: string; slug: string };
   owner: {
@@ -107,40 +101,48 @@ export default function ListingDetailPage() {
   }
 
   const isOwner = member?.id === listing.ownerId;
+  const ownerInitials = listing.owner.displayName
+    .split(/\s+/)
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
-    <div className="space-y-8">
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Image Gallery */}
-        <div className="space-y-3 lg:col-span-2">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-            {listing.images[selectedImg]?.url ? (
-              <img
-                src={listing.images[selectedImg].url}
-                alt={listing.images[selectedImg].altText || listing.title}
-                className="h-full w-full object-cover"
+    <div className="space-y-10">
+      <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+        <Link href="/browse" className="font-semibold" style={{ color: 'var(--ink-secondary)' }}>
+          Marketplace
+        </Link>{' '}
+        / {listing.category.name} / <span>{listing.title}</span>
+      </div>
+
+      <div className="detail-layout">
+        {/* Left: Gallery & Specs */}
+        <div className="space-y-5">
+          <div className="eth-card overflow-hidden">
+            <div className="aspect-[4/3]" style={{ background: 'var(--bg-sunken)' }}>
+              <ListingImageOrArt
+                url={listing.images[selectedImg]?.url}
+                alt={listing.images[selectedImg]?.altText || listing.title}
+                categorySlug={listing.category.slug}
               />
-            ) : (
-              <div className="flex h-full items-center justify-center text-slate-400">
-                <Package className="h-14 w-14" aria-hidden="true" />
-              </div>
-            )}
+            </div>
           </div>
+
           {listing.images.length > 1 ? (
-            <div className="flex gap-2 overflow-x-auto">
+            <div className="thumb-strip">
               {listing.images.map((img, idx) => (
                 <button
                   key={img.id}
                   type="button"
                   onClick={() => setSelectedImg(idx)}
-                  className={`h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${
-                    idx === selectedImg ? 'border-emerald-600' : 'border-slate-200'
-                  }`}
+                  className={`thumb-btn ${idx === selectedImg ? 'active' : ''}`}
                 >
-                  <img
-                    src={img.url}
+                  <ListingImageOrArt
+                    url={img.url}
                     alt={img.altText || `Photo ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    categorySlug={listing.category.slug}
                   />
                 </button>
               ))}
@@ -148,172 +150,169 @@ export default function ListingDetailPage() {
           ) : null}
 
           <Card>
-            <h2 className="text-base font-semibold text-slate-900">Item Description</h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">
+            <h2 className="mb-2.5 text-base font-bold">Description</h2>
+            <p
+              className="mb-6 whitespace-pre-wrap text-sm leading-relaxed"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
               {listing.description}
             </p>
 
-            <dl className="mt-5 grid gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
-              {listing.brand ? (
-                <div>
-                  <dt className="text-xs text-slate-500">Brand</dt>
-                  <dd className="font-medium text-slate-900">{listing.brand}</dd>
+            <h3 className="mb-3 text-base font-bold">Technical Specs</h3>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              {[
+                { label: 'Brand', value: listing.brand || '—' },
+                { label: 'Model', value: listing.model || '—' },
+                { label: 'Approximate Age', value: listing.approximateAge || '—' },
+                { label: 'Accessories', value: listing.accessories || 'None listed' },
+              ].map((spec) => (
+                <div key={spec.label} className="eth-card-sunken px-3.5 py-2.5">
+                  <span
+                    className="block text-[11px] font-bold uppercase"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    {spec.label}
+                  </span>
+                  <strong className="mt-0.5 block font-semibold">{spec.value}</strong>
                 </div>
-              ) : null}
-              {listing.model ? (
-                <div>
-                  <dt className="text-xs text-slate-500">Model</dt>
-                  <dd className="font-medium text-slate-900">{listing.model}</dd>
-                </div>
-              ) : null}
-              {listing.approximateAge ? (
-                <div>
-                  <dt className="text-xs text-slate-500">Approximate Age</dt>
-                  <dd className="font-medium text-slate-900">{listing.approximateAge}</dd>
-                </div>
-              ) : null}
-              {listing.accessories ? (
-                <div>
-                  <dt className="text-xs text-slate-500">Accessories Included</dt>
-                  <dd className="font-medium text-slate-900">{listing.accessories}</dd>
-                </div>
-              ) : null}
+              ))}
               {listing.defects ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-xs text-slate-500">Disclosed Defects</dt>
-                  <dd className="font-medium text-slate-900">{listing.defects}</dd>
+                <div className="eth-card-sunken col-span-2 px-3.5 py-2.5">
+                  <span
+                    className="block text-[11px] font-bold uppercase"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    Disclosed Defects
+                  </span>
+                  <strong className="mt-0.5 block font-semibold">{listing.defects}</strong>
                 </div>
               ) : null}
-            </dl>
+            </div>
           </Card>
         </div>
 
-        {/* Action & Summary Sidebar */}
-        <div className="space-y-4">
-          <Card className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-500">
-                {listing.category.name}
-              </span>
+        {/* Right: Sticky Action Dock */}
+        <div className="sticky-dock">
+          <Card>
+            <div className="mb-2.5 flex items-center justify-between gap-2">
               <StatusBadge status={listing.status} />
-            </div>
-
-            <h1 className="text-xl font-bold text-slate-900">{listing.title}</h1>
-
-            <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-              <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium">
-                Condition: {LISTING_CONDITION_LABELS[listing.condition] ?? listing.condition}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {listing.city}, {listing.area}
+              <span className="mono text-xs" style={{ color: 'var(--ink-muted)' }}>
+                {listing.viewCount} views
               </span>
             </div>
 
-            {listing.estimatedValueMinor !== null ? (
-              <div className="rounded-lg bg-slate-50 p-3 text-sm">
-                <span className="text-xs text-slate-500">Owner&apos;s estimate (not an appraisal)</span>
-                <p className="font-semibold text-slate-900">
-                  {formatEtbMinor(listing.estimatedValueMinor)}
-                </p>
+            <h1 className="text-2xl font-extrabold tracking-tight">{listing.title}</h1>
+            <div className="mb-4 mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
+              {LISTING_CONDITION_LABELS[listing.condition] ?? listing.condition} ·{' '}
+              {listing.area}, {listing.city}
+            </div>
+
+            <div
+              className="mb-3.5 rounded-xl p-3.5"
+              style={{ background: 'var(--bg-sunken)' }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                Owner&apos;s Estimate (Not an appraisal)
               </div>
-            ) : null}
+              <div className="mono mt-0.5 text-2xl font-bold">
+                {listing.estimatedValueMinor !== null
+                  ? formatEtbMinor(listing.estimatedValueMinor)
+                  : 'No estimate'}
+              </div>
+            </div>
 
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
-                Looking for in return
-              </p>
-              <p className="mt-1 text-sm text-emerald-950">{listing.lookingFor}</p>
+            <div
+              className="mb-4 rounded-xl p-3.5"
+              style={{
+                background: 'var(--accent-soft)',
+                border: '1px solid var(--accent-border)',
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: 'var(--accent)' }}
+              >
+                ⇄ Looking For in Return
+              </div>
+              <div className="mt-1 text-sm font-semibold">{listing.lookingFor}</div>
             </div>
 
             {isOwner ? (
-              <Link href={`/my-listings/${listing.id}/edit`} className="block">
-                <Button className="w-full" variant="secondary">
-                  Manage My Listing
-                </Button>
+              <Link
+                href={`/my-listings/${listing.id}/edit`}
+                className="btn btn-primary btn-lg w-full"
+              >
+                Manage My Listing
               </Link>
             ) : listing.status === 'ACTIVE' ? (
               member ? (
                 <Link
                   href={`/proposals/new?requestedListingId=${listing.id}`}
-                  className="block"
+                  className="btn btn-accent btn-lg w-full"
                 >
-                  <Button className="w-full" size="lg">
-                    <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-                    Propose Exchange
-                  </Button>
+                  Propose Exchange →
                 </Link>
               ) : (
-                <Link href="/login" className="block">
-                  <Button className="w-full" size="lg">
-                    Sign in to Propose Exchange
-                  </Button>
+                <Link href="/login" className="btn btn-accent btn-lg w-full">
+                  Sign in to Propose Exchange →
                 </Link>
               )
             ) : (
-              <p className="rounded-lg bg-slate-100 p-3 text-center text-xs text-slate-600">
-                This listing is currently {listing.status.toLowerCase()} and not accepting new proposals.
-              </p>
+              <Button variant="outline" size="lg" disabled className="w-full">
+                Unavailable ({listing.status})
+              </Button>
             )}
 
             {member && !isOwner ? (
-              <div className="flex gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  size="sm"
                   onClick={() => void toggleSave()}
                   disabled={saving}
                 >
-                  <Bookmark className="h-4 w-4" aria-hidden="true" />
-                  {listing.isSaved ? 'Saved' : 'Save'}
+                  {listing.isSaved ? '♥ Saved' : '♡ Save'}
                 </Button>
                 <Link
                   href={`/report?targetType=LISTING&targetId=${listing.id}`}
-                  className="flex-1"
+                  className="btn btn-ghost btn-sm"
                 >
-                  <Button variant="outline" className="w-full">
-                    <Flag className="h-4 w-4" aria-hidden="true" />
-                    Report
-                  </Button>
+                  Report
                 </Link>
               </div>
             ) : null}
           </Card>
 
-          <Card>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-                <User className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <Link
-                  href={`/members/${listing.owner.id}`}
-                  className="font-semibold text-slate-900 hover:text-emerald-800 hover:underline"
-                >
-                  {listing.owner.displayName}
-                </Link>
-                <p className="text-xs text-slate-500">
-                  {listing.owner.city || 'Ethiopia'} · Member since{' '}
-                  {new Date(listing.owner.memberSince).getFullYear()}
-                </p>
+          <Link
+            href={`/members/${listing.owner.id}`}
+            className="eth-card eth-card-pad flex items-center gap-3.5"
+          >
+            <span className="avatar">{ownerInitials}</span>
+            <div>
+              <div className="text-sm font-bold">{listing.owner.displayName}</div>
+              <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+                {[listing.owner.area, listing.owner.city].filter(Boolean).join(', ') ||
+                  'Ethiopia'}{' '}
+                · Joined {new Date(listing.owner.memberSince).toLocaleDateString()}
               </div>
             </div>
-          </Card>
+          </Link>
         </div>
       </div>
 
-      {/* Advisory Suggestions (Section 3.4) */}
+      {/* Advisory Match Suggestions */}
       {suggestions.length > 0 ? (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Related Listings (Advisory Suggestions)
-            </h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="section-title">Advisory Match Suggestions</h2>
+            <p className="mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
               Based on category, city, and keyword overlap. Suggestions are advisory—not a guaranteed match.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="listing-grid">
             {suggestions.slice(0, 4).map((s) => (
               <ListingCard key={s.id} listing={s} />
             ))}

@@ -6,8 +6,6 @@ import { ExchangeTermsSnapshot } from '@ethswap/contracts';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  Button,
-  Card,
   EmptyState,
   LoadingState,
   PermissionDeniedState,
@@ -44,17 +42,17 @@ export default function ExchangeHistoryPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-slate-900">My Exchanges</h1>
-        <div className="flex gap-2">
+        <h1 className="text-2xl font-extrabold tracking-tight">Exchanges</h1>
+        <div className="tabs">
           {['', 'ACTIVE', 'COMPLETED', 'CANCELLED'].map((s) => (
-            <Button
+            <button
               key={s || 'ALL'}
-              size="sm"
-              variant={status === s ? 'primary' : 'outline'}
+              type="button"
+              className={`tab-btn ${status === s ? 'active' : ''}`}
               onClick={() => setStatus(s)}
             >
               {s || 'All'}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
@@ -67,26 +65,28 @@ export default function ExchangeHistoryPage() {
           description="Accepted proposals create an active exchange workspace where you coordinate handover."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {exchanges.map((ex) => (
-            <Card key={ex.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
+            <Link
+              key={ex.id}
+              href={`/exchanges/${ex.id}`}
+              className="eth-card eth-card-pad flex flex-wrap items-center justify-between gap-4"
+            >
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
                   <StatusBadge status={ex.status} />
-                  <span className="text-xs text-slate-500">
-                    {ex.confirmations.length}/2 confirmations ·{' '}
+                  <span className="mono text-xs" style={{ color: 'var(--ink-muted)' }}>
+                    {ex.confirmations.length}/2 confirmed ·{' '}
                     {new Date(ex.createdAt).toLocaleDateString()}
                   </span>
                 </div>
-                <p className="text-sm font-semibold text-slate-900">
+                <div className="text-sm font-bold">
                   {ex.termsSnapshot.offeredListing.title} ⇄{' '}
                   {ex.termsSnapshot.requestedListing.title}
-                </p>
+                </div>
               </div>
-              <Link href={`/exchanges/${ex.id}`}>
-                <Button size="sm">Open Workspace</Button>
-              </Link>
-            </Card>
+              <span className="btn btn-primary btn-sm">Open Workspace →</span>
+            </Link>
           ))}
         </div>
       )}

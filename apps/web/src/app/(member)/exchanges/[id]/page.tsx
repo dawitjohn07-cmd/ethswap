@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { CheckCircle2, Flag, Send, ShieldCheck } from 'lucide-react';
 import { formatEtbMinor, TRUST_AND_SAFETY_NOTICE } from '@ethswap/domain-types';
 import { ExchangeTermsSnapshot } from '@ethswap/contracts';
 import { apiRequest } from '@/lib/api/client';
@@ -135,110 +134,97 @@ export default function ExchangeWorkspacePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Exchange Workspace</h1>
-          <div className="mt-1 flex items-center gap-2">
-            <StatusBadge status={exchange.status} />
-            <span className="text-xs text-slate-500">
-              Agreed {new Date(snap.acceptedAt).toLocaleString()}
-            </span>
-          </div>
-        </div>
-        <Link href={`/report?targetType=EXCHANGE&targetId=${exchange.id}`}>
-          <Button variant="outline" size="sm">
-            <Flag className="h-4 w-4" aria-hidden="true" />
-            Report Issue
-          </Button>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/exchanges" className="btn btn-ghost btn-sm">
+          ← Back to Exchanges
+        </Link>
+        <Link
+          href={`/report?targetType=EXCHANGE&targetId=${exchange.id}`}
+          className="btn btn-outline btn-sm"
+        >
+          Report Issue
         </Link>
       </div>
 
       {error ? <ErrorState message={error} /> : null}
 
-      {/* Immutable Agreement Snapshot */}
-      <Card className="space-y-4 border-emerald-200 bg-emerald-50/40">
-        <h2 className="text-base font-semibold text-emerald-950">
-          Immutable Agreement Snapshot
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg bg-white p-3">
-            <p className="text-xs text-slate-500">Offered by {snap.proposer.displayName}</p>
-            <p className="font-semibold text-slate-900">{snap.offeredListing.title}</p>
-            <p className="text-xs text-slate-600">
-              {snap.offeredListing.categoryName} · {snap.offeredListing.city}, {snap.offeredListing.area}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight">Exchange Workspace</h1>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+              Agreed {new Date(snap.acceptedAt).toLocaleString()}
             </p>
           </div>
-          <div className="rounded-lg bg-white p-3">
-            <p className="text-xs text-slate-500">Requested from {snap.recipient.displayName}</p>
-            <p className="font-semibold text-slate-900">{snap.requestedListing.title}</p>
-            <p className="text-xs text-slate-600">
-              {snap.requestedListing.categoryName} · {snap.requestedListing.city}, {snap.requestedListing.area}
-            </p>
-          </div>
+          <StatusBadge status={exchange.status} />
         </div>
-        <p className="text-sm text-slate-800">
-          <strong>Cash balancing: </strong>
-          {snap.cashAmountMinor > 0
-            ? `${formatEtbMinor(snap.cashAmountMinor)} (Paid directly in person by ${snap.cashPayer})`
-            : 'None (Straight swap)'}
-        </p>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-3">
-          <div className="text-xs text-slate-700">
-            <strong>Completion confirmations: </strong>
-            {exchange.confirmations.length} / 2 recorded
+        {/* 4-Step Handover Stepper */}
+        <div className="stepper">
+          <div className="step-item done">1. Accepted</div>
+          <div className="step-item done">2. Reserved</div>
+          <div
+            className={`step-item ${
+              exchange.status === 'COMPLETED' ? 'done' : exchange.status === 'ACTIVE' ? 'current' : ''
+            }`}
+          >
+            3. Handover ({exchange.confirmations.length}/2)
           </div>
-          {exchange.status === 'ACTIVE' ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() => setShowConfirmModal(true)}
-                disabled={busy || iConfirmed}
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                {iConfirmed ? 'You Confirmed Completion' : 'Confirm Completion'}
-              </Button>
-              <Button variant="danger" onClick={() => setShowCancelModal(true)} disabled={busy}>
-                Cancel Exchange
-              </Button>
-            </div>
-          ) : exchange.cancellationReason ? (
-            <p className="text-xs text-red-800">
-              Cancellation reason: {exchange.cancellationReason}
-            </p>
-          ) : null}
+          <div className={`step-item ${exchange.status === 'COMPLETED' ? 'done' : ''}`}>
+            4. Completed
+          </div>
         </div>
+
+        <div className="eth-card-sunken mb-4 space-y-2 p-4 text-sm">
+          <div>
+            <strong>Immutable Agreement Snapshot:</strong>{' '}
+            {snap.offeredListing.title} ({snap.proposer.displayName}) ⇄{' '}
+            {snap.requestedListing.title} ({snap.recipient.displayName})
+          </div>
+          <div className="mono text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+            {snap.cashAmountMinor > 0
+              ? `Cash balancing: ${formatEtbMinor(snap.cashAmountMinor)} (Paid directly in person by ${snap.cashPayer})`
+              : 'Cash balancing: None (Straight item-for-item swap)'}
+          </div>
+        </div>
+
+        {exchange.status === 'ACTIVE' ? (
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              variant="teal"
+              onClick={() => setShowConfirmModal(true)}
+              disabled={busy || iConfirmed}
+            >
+              {iConfirmed ? '✓ Confirmed by you' : 'Confirm Completion'}
+            </Button>
+            <Button variant="danger" onClick={() => setShowCancelModal(true)} disabled={busy}>
+              Cancel Exchange
+            </Button>
+          </div>
+        ) : exchange.cancellationReason ? (
+          <p className="text-xs font-medium" style={{ color: 'var(--status-crimson)' }}>
+            Cancellation reason: {exchange.cancellationReason}
+          </p>
+        ) : null}
       </Card>
 
-      {/* Private Participant Messages */}
-      <Card className="space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">
-          Private Exchange Messages
-        </h2>
-        <div className="max-h-96 space-y-3 overflow-y-auto rounded-lg bg-slate-50 p-4">
+      {/* Private Participant Chat */}
+      <Card className="space-y-3.5">
+        <h2 className="text-base font-bold">Exchange Chat</h2>
+        <div className="chat-box">
           {messages.length === 0 ? (
-            <p className="text-center text-xs text-slate-500">
+            <p className="py-6 text-center text-xs" style={{ color: 'var(--ink-muted)' }}>
               No messages yet. Coordinate a safe public meeting place and time here.
             </p>
           ) : (
             messages.map((m) => {
               const mine = m.senderId === member.id;
               return (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
-                >
-                  <span className="text-[11px] text-slate-500">
+                <div key={m.id} className={`chat-msg ${mine ? 'mine' : 'theirs'}`}>
+                  <div className="whitespace-pre-wrap">{m.body}</div>
+                  <div className="chat-meta">
                     {m.sender.displayName} · {new Date(m.createdAt).toLocaleTimeString()}
-                  </span>
-                  <div
-                    className={`mt-1 max-w-md whitespace-pre-wrap rounded-xl px-3.5 py-2 text-sm ${
-                      mine
-                        ? 'bg-emerald-700 text-white'
-                        : 'border border-slate-200 bg-white text-slate-900'
-                    }`}
-                  >
-                    {m.body}
                   </div>
                 </div>
               );
@@ -246,24 +232,42 @@ export default function ExchangeWorkspacePage() {
           )}
         </div>
 
+        <div className="chip-row">
+          {['Bole Medhanialem', 'Meskel Square', 'Kazanchis', 'Piassa'].map((loc) => (
+            <button
+              key={loc}
+              type="button"
+              className="chip"
+              onClick={() =>
+                setNewMsg(`Let us meet near ${loc} to inspect both items.`)
+              }
+            >
+              {loc}
+            </button>
+          ))}
+        </div>
+
         <form onSubmit={handleSendMessage} className="flex gap-2">
           <Input
             value={newMsg}
             onChange={(e) => setNewMsg(e.target.value)}
-            placeholder="Write a plain-text message to coordinate handover..."
+            placeholder="Coordinate handover time and safe public spot..."
             disabled={busy}
           />
-          <Button type="submit" disabled={busy || !newMsg.trim()}>
-            <Send className="h-4 w-4" aria-hidden="true" />
+          <Button type="submit" variant="primary" disabled={busy || !newMsg.trim()}>
             Send
           </Button>
         </form>
       </Card>
 
-      {/* Safety Reminder */}
-      <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <p>{TRUST_AND_SAFETY_NOTICE}</p>
+      <div
+        className="rounded-2xl p-4 text-xs leading-relaxed"
+        style={{
+          background: 'var(--status-amber-bg)',
+          color: 'var(--status-amber)',
+        }}
+      >
+        {TRUST_AND_SAFETY_NOTICE}
       </div>
 
       <ConfirmDialog
@@ -278,14 +282,10 @@ export default function ExchangeWorkspacePage() {
       />
 
       {showCancelModal ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-slate-900">Cancel Active Exchange</h3>
-            <p className="text-sm text-slate-600">
+        <div role="dialog" aria-modal="true" className="modal-backdrop">
+          <div className="modal-card space-y-4">
+            <h3 className="text-lg font-extrabold">Cancel Active Exchange</h3>
+            <p className="text-sm" style={{ color: 'var(--ink-secondary)' }}>
               Cancelling releases both listings back to Active if they remain eligible. A reason is required.
             </p>
             <Input

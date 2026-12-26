@@ -70,20 +70,27 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">System Settings</h1>
+    <div className="space-y-6">
+      <h1 className="text-2xl font-extrabold tracking-tight">System Settings</h1>
       {error ? <ErrorState message={error} /> : null}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {settings.map((s) => (
           <Card key={s.key} className="space-y-2">
-            <p className="text-sm font-semibold text-slate-900">{s.key}</p>
-            {s.description ? <p className="text-xs text-slate-500">{s.description}</p> : null}
+            <div className="mono text-sm font-bold" style={{ color: 'var(--accent)' }}>
+              {s.key}
+            </div>
+            {s.description ? (
+              <p className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
+                {s.description}
+              </p>
+            ) : null}
             <div className="flex gap-2">
               <Input
+                className="mono"
                 value={drafts[s.key] ?? ''}
                 onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value })}
               />
-              <Button size="sm" onClick={() => void saveSetting(s.key)}>
+              <Button size="sm" variant="primary" onClick={() => void saveSetting(s.key)}>
                 Save
               </Button>
             </div>

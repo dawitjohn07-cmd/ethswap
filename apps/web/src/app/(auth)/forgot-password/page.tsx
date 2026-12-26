@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { apiRequest } from '@/lib/api/client';
-import { Button, Card, ErrorState, Input } from '@/components/ui/primitives';
+import { AuthVisualPanel } from '@/components/auth/auth-visual-panel';
+import { Button, ErrorState, Input } from '@/components/ui/primitives';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -29,42 +30,67 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <Card>
-        <h1 className="text-2xl font-bold text-slate-900">Reset your password</h1>
-        {submitted ? (
-          <div className="mt-4 space-y-4">
-            <p className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">
-              If an account exists for <strong>{email}</strong>, a single-use password reset link has been queued for delivery.
-            </p>
-            <Link href="/login" className="block">
-              <Button variant="outline" className="w-full">
+    <div className="auth-shell view-enter">
+      <AuthVisualPanel
+        headingPrefix="Account recovery with"
+        headingAccent="single-use tokens."
+        description="Resetting your password automatically revokes all prior active sessions for your protection."
+        footerLabel="SECURITY · SINGLE-USE EXPIRING RESET LINKS"
+      />
+
+      <div className="auth-form-side">
+        <div className="auth-card eth-card eth-card-pad">
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Reset your password
+          </h1>
+          {submitted ? (
+            <div className="mt-5 space-y-4">
+              <div
+                className="rounded-xl p-4 text-sm"
+                style={{
+                  background: 'var(--status-teal-bg)',
+                  color: 'var(--status-teal)',
+                }}
+              >
+                If an account exists for <strong>{email}</strong>, a single-use password
+                reset link has been queued for delivery.
+              </div>
+              <Link href="/login" className="btn btn-outline w-full">
                 Back to Sign in
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {error ? <ErrorState message={error} /> : null}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-                Account email
-              </label>
-              <Input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1"
-              />
+              </Link>
             </div>
-            <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? 'Sending...' : 'Send Reset Link'}
-            </Button>
-          </form>
-        )}
-      </Card>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {error ? <ErrorState message={error} /> : null}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-semibold"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  Account email
+                </label>
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <Button
+                type="submit"
+                variant="accent"
+                size="lg"
+                className="w-full"
+                disabled={submitting}
+              >
+                {submitting ? 'Sending...' : 'Send Reset Link'}
+              </Button>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

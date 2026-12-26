@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Package } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import {
   formatEtbMinor,
   LISTING_CONDITION_LABELS,
   ListingCondition,
 } from '@ethswap/domain-types';
+import { apiRequest } from '@/lib/api/client';
+import { useAuth } from '@/lib/auth/auth-context';
 import { StatusBadge } from '@/components/ui/primitives';
+import { ListingImageOrArt } from '@/components/listings/studio-artwork';
 
 export interface ListingSummary {
   id: string;
@@ -20,64 +23,87 @@ export interface ListingSummary {
   estimatedValueMinor: number | null;
   status: string;
   publishedAt?: string | null;
+  isSaved?: boolean;
   category?: { id: string; name: string; slug: string };
   coverImage?: { url: string; altText?: string | null } | null;
 }
 
 export function ListingCard({ listing }: { listing: ListingSummary }) {
+  const { member } = useAuth();
+  const router = useRouter();
+  const [saved, setSaved] = useState(Boolean(listing.isSaved));
+  const [saving, setSaving] = useState(false);
+
+  const handleToggleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!member) {
+      router.push('/login');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (saved) {
+        await apiRequest(`/listings/${listing.id}/saved`, { method: 'DELETE' });
+        setSaved(false);
+      } else {
+        await apiRequest(`/listings/${listing.id}/saved`, { method: 'POST' });
+        setSaved(true);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <Link
-      href={`/listings/${listing.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-emerald-300 hover:shadow-md"
-    >
-      <div className="relative aspect-[4/3] w-full bg-slate-100">
-        {listing.coverImage?.url ? (
-          <img
-            src={listing.coverImage.url}
-            alt={listing.coverImage.altText || listing.title}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center text-slate-400">
-            <Package className="h-10 w-10" aria-hidden="true" />
-            <span className="mt-1 text-xs">No photo</span>
-          </div>
-        )}
-        <div className="absolute left-2.5 top-2.5">
-          <StatusBadge status={listing.status} />
+    <article className="listing-card">
+      <Link href={`/listings/${listing.id}`} className="listing-media">
+        <ListingImageOrArt
+          url={listing.coverImage?.url}
+          alt={listing.coverImage?.altText || listing.title}
+          categorySlug={listing.category?.slug}
+        />
+        <div className="listing-overlay-top">
+          <StatusBadge status={listing.status} glass />
+          <button
+            type="button"
+            className={`save-fab ${saved ? 'saved' : ''}`}
+            onClick={(e) => void handleToggleSave(e)}
+            disabled={saving}
+            aria-label={saved ? 'Remove from saved listings' : 'Save listing'}
+          >
+            {saved ? '♥' : '♡'}
+          </button>
         </div>
-      </div>
+      </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-          <span>{listing.category?.name ?? 'General'}</span>
-          <span>
-            {LISTING_CONDITION_LABELS[listing.condition] ?? listing.condition}
-          </span>
+      <div className="listing-body">
+        <div className="listing-meta">
+          <span>{LISTING_CONDITION_LABELS[listing.condition] ?? listing.condition}</span>
+          <span>{listing.area || listing.city}</span>
         </div>
 
-        <h3 className="mt-1 line-clamp-1 text-base font-semibold text-slate-900 group-hover:text-emerald-800">
+        <Link href={`/listings/${listing.id}`} className="listing-title">
           {listing.title}
-        </h3>
+        </Link>
 
-        <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">
-          <span className="font-semibold text-slate-700">Looking for: </span>
-          {listing.lookingFor}
-        </p>
+        <div className="listing-wants" title={`Looking for: ${listing.lookingFor}`}>
+          ⇄ {listing.lookingFor}
+        </div>
 
-        <div className="mt-auto flex items-center justify-between pt-3 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            {listing.city}, {listing.area}
+        <div className="listing-footer">
+          <span className="listing-price">
+            {listing.estimatedValueMinor !== null && listing.estimatedValueMinor !== undefined
+              ? formatEtbMinor(listing.estimatedValueMinor)
+              : 'No estimate'}
           </span>
-          {listing.estimatedValueMinor !== null &&
-          listing.estimatedValueMinor !== undefined ? (
-            <span className="text-slate-700">
-              Owner&apos;s estimate: {formatEtbMinor(listing.estimatedValueMinor)}
-            </span>
-          ) : null}
+          <span style={{ color: 'var(--ink-muted)', fontSize: '11.5px' }}>
+            {listing.estimatedValueMinor !== null && listing.estimatedValueMinor !== undefined
+              ? "Owner's est."
+              : listing.category?.name?.split('&')[0]?.trim() ?? 'Item'}
+          </span>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

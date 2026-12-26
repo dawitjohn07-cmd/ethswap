@@ -5,7 +5,6 @@ import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
   Button,
-  Card,
   ErrorState,
   Input,
   LoadingState,
@@ -69,47 +68,69 @@ export default function AdminMembersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">Member Administration</h1>
-      {error ? <ErrorState message={error} /> : null}
-
-      <div className="flex gap-2">
-        <Input
-          placeholder="Search by name or email..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <Button onClick={() => void load()}>Search</Button>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-extrabold tracking-tight">Members Directory</h1>
+        <div className="flex gap-2">
+          <Input
+            placeholder="Search by name or email..."
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="w-64"
+          />
+          <Button variant="primary" onClick={() => void load()}>
+            Search
+          </Button>
+        </div>
       </div>
+
+      {error ? <ErrorState message={error} /> : null}
 
       {loading ? (
         <LoadingState />
       ) : (
-        <div className="space-y-3">
-          {members.map((m) => (
-            <Card key={m.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-900">{m.displayName}</span>
-                  <StatusBadge status={m.status} />
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">
-                    {m.role}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">
-                  {m.email} · {m._count.listings} listing(s)
-                </p>
-              </div>
-              {m.id !== member.id ? (
-                <Button
-                  size="sm"
-                  variant={m.status === 'SUSPENDED' ? 'primary' : 'danger'}
-                  onClick={() => void toggleStatus(m)}
-                >
-                  {m.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
-                </Button>
-              ) : null}
-            </Card>
-          ))}
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Listings</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <tr key={m.id}>
+                  <td className="font-semibold">{m.displayName}</td>
+                  <td className="mono text-xs">{m.email}</td>
+                  <td>
+                    <span className="badge badge-slate">{m.role}</span>
+                  </td>
+                  <td>
+                    <StatusBadge status={m.status} />
+                  </td>
+                  <td className="mono">{m._count.listings}</td>
+                  <td>
+                    {m.id !== member.id ? (
+                      <Button
+                        size="sm"
+                        variant={m.status === 'SUSPENDED' ? 'teal' : 'danger'}
+                        onClick={() => void toggleStatus(m)}
+                      >
+                        {m.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
+                      </Button>
+                    ) : (
+                      <span className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+                        Current
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

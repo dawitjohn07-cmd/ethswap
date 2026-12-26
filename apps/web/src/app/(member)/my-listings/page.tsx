@@ -2,17 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { formatEtbMinor } from '@ethswap/domain-types';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  Button,
-  Card,
   EmptyState,
   LoadingState,
   PermissionDeniedState,
   StatusBadge,
 } from '@/components/ui/primitives';
+import { ListingImageOrArt } from '@/components/listings/studio-artwork';
 
 interface OwnedListing {
   id: string;
@@ -21,8 +20,10 @@ interface OwnedListing {
   city: string;
   area: string;
   lookingFor: string;
+  estimatedValueMinor: number | null;
   viewCount: number;
-  category: { name: string };
+  category: { name: string; slug?: string };
+  images?: Array<{ url: string; altText?: string | null }>;
 }
 
 export default function MyListingsPage() {
@@ -49,25 +50,22 @@ export default function MyListingsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-slate-900">My Listings</h1>
-        <Link href="/my-listings/new">
-          <Button>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Create Listing
-          </Button>
+        <h1 className="text-2xl font-extrabold tracking-tight">My Listings</h1>
+        <Link href="/my-listings/new" className="btn btn-accent btn-sm">
+          + Create Listing
         </Link>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="tabs">
         {tabs.map((tab) => (
-          <Button
+          <button
             key={tab || 'ALL'}
-            size="sm"
-            variant={statusFilter === tab ? 'primary' : 'outline'}
+            type="button"
+            className={`tab-btn ${statusFilter === tab ? 'active' : ''}`}
             onClick={() => setStatusFilter(tab)}
           >
             {tab || 'All'}
-          </Button>
+          </button>
         ))}
       </div>
 
@@ -76,37 +74,48 @@ export default function MyListingsPage() {
       ) : listings.length === 0 ? (
         <EmptyState
           title="No listings in this view"
-          description="Create a listing to start receiving exchange proposals."
+          description="Create a listing to start receiving structured exchange proposals."
           action={
-            <Link href="/my-listings/new">
-              <Button>Create Listing</Button>
+            <Link href="/my-listings/new" className="btn btn-accent">
+              Create Listing
             </Link>
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-3">
           {listings.map((item) => (
-            <Card key={item.id} className="flex flex-col justify-between gap-3">
+            <div key={item.id} className="listing-row">
+              <div className="aspect-[4/3] overflow-hidden rounded-lg">
+                <ListingImageOrArt
+                  url={item.images?.[0]?.url}
+                  alt={item.title}
+                  categorySlug={item.category.slug}
+                />
+              </div>
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-500">{item.category.name}</span>
+                <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={item.status} />
+                  <span className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+                    {item.category.name} · {item.area}, {item.city}
+                  </span>
                 </div>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">{item.title}</h2>
-                <p className="mt-1 text-xs text-slate-600">Looking for: {item.lookingFor}</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {item.city}, {item.area} · {item.viewCount} views
-                </p>
+                <div className="mt-1.5 text-base font-bold">{item.title}</div>
+                <div className="mono mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+                  {item.estimatedValueMinor !== null
+                    ? `${formatEtbMinor(item.estimatedValueMinor)} (Owner's est.)`
+                    : 'No estimate'}{' '}
+                  · {item.viewCount} views
+                </div>
               </div>
               <div className="flex gap-2">
-                <Link href={`/listings/${item.id}`}>
-                  <Button size="sm" variant="outline">View</Button>
+                <Link href={`/listings/${item.id}`} className="btn btn-outline btn-sm">
+                  View
                 </Link>
-                <Link href={`/my-listings/${item.id}/edit`}>
-                  <Button size="sm" variant="secondary">Edit / Manage</Button>
+                <Link href={`/my-listings/${item.id}/edit`} className="btn btn-primary btn-sm">
+                  Edit
                 </Link>
               </div>
-            </Card>
+            </div>
           ))}
         </div>
       )}

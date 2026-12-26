@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  Button,
-  Card,
   EmptyState,
   LoadingState,
   PermissionDeniedState,
@@ -50,17 +48,17 @@ export default function ModerationQueuePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">Moderation Queue</h1>
-        <div className="flex gap-2">
+        <h1 className="text-2xl font-extrabold tracking-tight">Moderation Queue</h1>
+        <div className="tabs">
           {['OPEN', 'IN_REVIEW', 'ESCALATED', 'RESOLVED', 'DISMISSED', ''].map((s) => (
-            <Button
+            <button
               key={s || 'ALL'}
-              size="sm"
-              variant={status === s ? 'primary' : 'outline'}
+              type="button"
+              className={`tab-btn ${status === s ? 'active' : ''}`}
               onClick={() => setStatus(s)}
             >
               {s || 'All'}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
@@ -73,29 +71,47 @@ export default function ModerationQueuePage() {
           description="All reports for this status filter have been addressed."
         />
       ) : (
-        <div className="space-y-3">
-          {reports.map((r) => (
-            <Card key={r.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={r.status} />
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                    {r.priority}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    {r.targetType} · {r.reason}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600">
-                  Reported by {r.reporter.displayName} on{' '}
-                  {new Date(r.createdAt).toLocaleString()}
-                </p>
-              </div>
-              <Link href={`/admin/moderation/${r.id}`}>
-                <Button size="sm">Review Case</Button>
-              </Link>
-            </Card>
-          ))}
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Target</th>
+                <th>Reason</th>
+                <th>Reporter</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reports.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <span className="font-semibold">{r.targetType}</span>
+                    <div className="mono text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                      {r.targetId.slice(0, 8)}…
+                    </div>
+                  </td>
+                  <td>{r.reason}</td>
+                  <td>{r.reporter.displayName}</td>
+                  <td>
+                    <StatusBadge status={r.priority} />
+                  </td>
+                  <td>
+                    <StatusBadge status={r.status} />
+                  </td>
+                  <td>
+                    <Link
+                      href={`/admin/moderation/${r.id}`}
+                      className="btn btn-outline btn-sm"
+                    >
+                      Review →
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

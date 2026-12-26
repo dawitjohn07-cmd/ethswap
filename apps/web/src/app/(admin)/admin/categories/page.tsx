@@ -10,6 +10,7 @@ import {
   Input,
   LoadingState,
   PermissionDeniedState,
+  StatusBadge,
 } from '@/components/ui/primitives';
 
 interface AdminCategory {
@@ -72,7 +73,7 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">Category Management</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">Categories</h1>
       {error ? <ErrorState message={error} /> : null}
 
       <Card>
@@ -85,38 +86,57 @@ export default function AdminCategoriesPage() {
           />
           <Input
             required
+            className="mono"
             placeholder="slug-lowercase-dashes"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
           />
-          <Button type="submit">Add Category</Button>
+          <Button type="submit" variant="accent">
+            Add Category
+          </Button>
         </form>
       </Card>
 
-      <div className="space-y-2">
-        {categories.map((cat) => (
-          <Card key={cat.id} className="flex items-center justify-between">
-            <div>
-              <p className="font-semibold text-slate-900">{cat.name}</p>
-              <p className="text-xs text-slate-500">
-                /{cat.slug} · {cat._count.listings} listing(s) ·{' '}
-                {cat.isProhibited ? 'Prohibited' : cat.isActive ? 'Active' : 'Disabled'}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                void apiRequest(`/admin/categories/${cat.id}`, {
-                  method: 'PATCH',
-                  body: JSON.stringify({ isActive: !cat.isActive }),
-                }).then(load)
-              }
-            >
-              {cat.isActive ? 'Disable' : 'Enable'}
-            </Button>
-          </Card>
-        ))}
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Slug</th>
+              <th>Status</th>
+              <th>Items</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {categories.map((cat) => (
+              <tr key={cat.id}>
+                <td className="font-semibold">{cat.name}</td>
+                <td className="mono text-xs">{cat.slug}</td>
+                <td>
+                  <StatusBadge
+                    status={cat.isProhibited ? 'HIDDEN' : cat.isActive ? 'ACTIVE' : 'ARCHIVED'}
+                  />
+                </td>
+                <td className="mono">{cat._count.listings}</td>
+                <td>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void apiRequest(`/admin/categories/${cat.id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ isActive: !cat.isActive }),
+                      }).then(load)
+                    }
+                  >
+                    {cat.isActive ? 'Disable' : 'Enable'}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  Card,
   EmptyState,
   Input,
   LoadingState,
@@ -49,7 +48,7 @@ export default function AdminAuditLogsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">Immutable Audit Logs</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Immutable Audit Logs</h1>
         <Input
           placeholder="Filter by action (e.g. PROPOSAL_ACCEPTED)"
           value={actionFilter}
@@ -63,22 +62,35 @@ export default function AdminAuditLogsPage() {
       ) : logs.length === 0 ? (
         <EmptyState title="No audit events" description="Audit entries will appear as actions occur." />
       ) : (
-        <div className="space-y-2">
-          {logs.map((log) => (
-            <Card key={log.id} className="text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-900">{log.action}</span>
-                <span className="text-slate-500">
-                  {new Date(log.createdAt).toLocaleString()}
-                </span>
-              </div>
-              <p className="mt-1 text-slate-600">
-                Actor: {log.actor ? `${log.actor.displayName} (${log.actor.role})` : 'System'} ·
-                Target: {log.targetType} ({log.targetId})
-                {log.requestId ? ` · Req: ${log.requestId}` : ''}
-              </p>
-            </Card>
-          ))}
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Actor</th>
+                <th>Target</th>
+                <th>Request ID</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody className="mono text-xs">
+              {logs.map((log) => (
+                <tr key={log.id}>
+                  <td className="font-semibold">{log.action}</td>
+                  <td>
+                    {log.actor
+                      ? `${log.actor.displayName} (${log.actor.role})`
+                      : 'SYSTEM'}
+                  </td>
+                  <td>
+                    {log.targetType}:{log.targetId.slice(0, 8)}
+                  </td>
+                  <td>{log.requestId || '—'}</td>
+                  <td>{new Date(log.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

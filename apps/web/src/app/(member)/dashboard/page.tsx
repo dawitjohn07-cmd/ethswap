@@ -2,16 +2,25 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRight, Bell, Package, Plus, Repeat, Settings } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  Button,
   Card,
   LoadingState,
   PermissionDeniedState,
   StatusBadge,
 } from '@/components/ui/primitives';
+
+interface PendingProposalItem {
+  id: string;
+  proposer: { displayName: string };
+  offeredListing: { title: string };
+}
+
+interface ActiveExchangeItem {
+  id: string;
+  confirmations: Array<{ memberId: string }>;
+}
 
 export default function MemberDashboardPage() {
   const { member, loading: authLoading } = useAuth();
@@ -22,15 +31,17 @@ export default function MemberDashboardPage() {
     activeExchanges: 0,
     unreadNotifications: 0,
   });
+  const [incomingList, setIncomingList] = useState<PendingProposalItem[]>([]);
+  const [activeExList, setActiveExList] = useState<ActiveExchangeItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!member) return;
     Promise.all([
       apiRequest<unknown[]>('/listings/mine'),
-      apiRequest<unknown[]>('/proposals/incoming?status=PENDING'),
+      apiRequest<PendingProposalItem[]>('/proposals/incoming?status=PENDING'),
       apiRequest<unknown[]>('/proposals/outgoing?status=PENDING'),
-      apiRequest<unknown[]>('/exchanges?status=ACTIVE'),
+      apiRequest<ActiveExchangeItem[]>('/exchanges?status=ACTIVE'),
       apiRequest<{ unreadCount: number }>('/notifications?limit=1'),
     ])
       .then(([l, inc, out, ex, notif]) => {
@@ -41,38 +52,42 @@ export default function MemberDashboardPage() {
           activeExchanges: ex.data.length,
           unreadNotifications: notif.data.unreadCount,
         });
+        setIncomingList(inc.data.slice(0, 5));
+        setActiveExList(ex.data.slice(0, 5));
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, [member]);
 
   if (authLoading) return <LoadingState />;
-  if (!member) return <PermissionDeniedState message="Sign in to access your dashboard." />;
+  if (!member) return <PermissionDeniedState message="Sign in to access your workspace." />;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Welcome back, {member.displayName}
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            Welcome back, {member.displayName.split(' ')[0]}
           </h1>
-          <div className="mt-1 flex items-center gap-2 text-sm text-slate-600">
+          <div
+            className="mt-1 flex flex-wrap items-center gap-2 text-xs"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            <span>
+              {member.city
+                ? `${member.area ? `${member.area}, ` : ''}${member.city}`
+                : 'Complete your location in settings'}
+            </span>
+            <span>·</span>
             <StatusBadge status={member.status} />
-            <span>{member.city ? `${member.city}${member.area ? `, ${member.area}` : ''}` : 'Complete your location in settings'}</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/my-listings/new">
-            <Button>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Create Listing
-            </Button>
+          <Link href="/my-listings/new" className="btn btn-accent btn-sm">
+            + Create Listing
           </Link>
-          <Link href="/settings">
-            <Button variant="outline">
-              <Settings className="h-4 w-4" aria-hidden="true" />
-              Account Settings
-            </Button>
+          <Link href="/settings" className="btn btn-outline btn-sm">
+            Settings
           </Link>
         </div>
       </div>
@@ -80,28 +95,80 @@ export default function MemberDashboardPage() {
       {loading ? (
         <LoadingState label="Loading your overview..." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            { label: 'My Listings', value: counts.listings, href: '/my-listings', icon: Package },
-            { label: 'Incoming Proposals', value: counts.incomingProposals, href: '/proposals', icon: ArrowLeftRight },
-            { label: 'Sent Proposals', value: counts.outgoingProposals, href: '/proposals', icon: ArrowLeftRight },
-            { label: 'Active Exchanges', value: counts.activeExchanges, href: '/exchanges', icon: Repeat },
-            { label: 'Unread Notifications', value: counts.unreadNotifications, href: '/notifications', icon: Bell },
-          ].map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Link key={stat.label} href={stat.href}>
-                <Card className="transition hover:border-emerald-300">
-                  <div className="flex items-center justify-between text-slate-500">
-                    <span className="text-xs font-medium">{stat.label}</span>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+        <>
+          <div className="kpi-grid">
+            <Link href="/my-listings" className="kpi-card">
+              <div className="kpi-val">{counts.listings}</div>
+              <div className="kpi-lbl">My Listings</div>
+            </Link>
+            <Link href="/proposals" className="kpi-card">
+              <div className="kpi-val" style={{ color: 'var(--accent)' }}>
+                {counts.incomingProposals}
+              </div>
+              <div className="kpi-lbl">Incoming Pending</div>
+            </Link>
+            <Link href="/proposals" className="kpi-card">
+              <div className="kpi-val">{counts.outgoingProposals}</div>
+              <div className="kpi-lbl">Sent Pending</div>
+            </Link>
+            <Link href="/exchanges" className="kpi-card">
+              <div className="kpi-val" style={{ color: 'var(--status-teal)' }}>
+                {counts.activeExchanges}
+              </div>
+              <div className="kpi-lbl">Active Exchanges</div>
+            </Link>
+            <Link href="/notifications" className="kpi-card">
+              <div className="kpi-val">{counts.unreadNotifications}</div>
+              <div className="kpi-lbl">Unread Alerts</div>
+            </Link>
+          </div>
+
+          <Card>
+            <h2 className="mb-3.5 text-sm font-bold">Action Required</h2>
+            {incomingList.length === 0 && activeExList.length === 0 ? (
+              <p className="text-sm" style={{ color: 'var(--ink-muted)' }}>
+                No urgent actions pending. Browse the marketplace to initiate a new swap.
+              </p>
+            ) : (
+              <div>
+                {incomingList.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    style={{ borderBottom: '1px solid var(--border-subtle)' }}
+                  >
+                    <div>
+                      <strong className="text-sm">Incoming Proposal</strong>
+                      <div className="text-xs" style={{ color: 'var(--ink-secondary)' }}>
+                        {p.proposer.displayName} offered {p.offeredListing.title}
+                      </div>
+                    </div>
+                    <Link href={`/proposals/${p.id}`} className="btn btn-primary btn-sm">
+                      Review →
+                    </Link>
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-slate-900">{stat.value}</p>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
+                ))}
+                {activeExList.map((x) => (
+                  <div
+                    key={x.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    style={{ borderBottom: '1px solid var(--border-subtle)' }}
+                  >
+                    <div>
+                      <strong className="text-sm">Active Exchange</strong>
+                      <div className="mono text-xs" style={{ color: 'var(--ink-secondary)' }}>
+                        {x.confirmations.length}/2 confirmations completed
+                      </div>
+                    </div>
+                    <Link href={`/exchanges/${x.id}`} className="btn btn-teal btn-sm">
+                      Open Workspace →
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </>
       )}
     </div>
   );
